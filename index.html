@@ -468,7 +468,7 @@
   <div class="section-title"><span>⚔️</span> 나의 계층을 선택하세요</div>
   <div class="class-grid">
 
-    <div class="class-card serf" data-class="serf" onclick="selectClass(this)">
+    <div class="class-card serf" data-class="serf">
       <div class="check">✓</div>
       <svg width="80" height="90" viewBox="0 0 80 90">
         <!-- Serf character -->
@@ -495,7 +495,7 @@
       <span class="badge">하층민</span>
     </div>
 
-    <div class="class-card knight" data-class="knight" onclick="selectClass(this)">
+    <div class="class-card knight" data-class="knight">
       <div class="check">✓</div>
       <svg width="80" height="90" viewBox="0 0 80 90">
         <!-- Knight -->
@@ -524,7 +524,7 @@
       <span class="badge">중간층</span>
     </div>
 
-    <div class="class-card lord" data-class="lord" onclick="selectClass(this)">
+    <div class="class-card lord" data-class="lord">
       <div class="check">✓</div>
       <svg width="80" height="90" viewBox="0 0 80 90">
         <!-- Lord -->
@@ -715,6 +715,17 @@
 <div id="toast"></div>
 
 <script>
+// ══ 이벤트 위임으로 계층 카드 클릭 처리 ══
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelector('.class-grid').addEventListener('click', function(e) {
+    const card = e.target.closest('.class-card');
+    if (!card) return;
+    document.querySelectorAll('.class-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    state.cls = card.dataset.cls;
+  });
+});
+
 // ══ State ══
 const state = {
   cls: null,
@@ -741,12 +752,7 @@ const classInfo = {
 
 const hairColors = { short:'#5c3d1e', long:'#2c1810', bald:null, curly:'#1a1a1a' };
 
-// ══ Step 선택 ══
-function selectClass(el) {
-  document.querySelectorAll('.class-card').forEach(c => c.classList.remove('selected'));
-  el.classList.add('selected');
-  state.cls = el.dataset.cls;
-}
+// ══ Step 선택 ══ (이벤트 위임으로 처리됨)
 
 function pickOption(el) {
   const type = el.dataset.type;
