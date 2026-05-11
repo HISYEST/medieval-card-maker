@@ -1,111 +1,628 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>중세 봉건 사회 캐릭터 메이커</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <style>
-        :root { --main-color: #7d5a50; --bg-color: #f4ece1; }
-        body { font-family: 'Nanum Gothic', sans-serif; background-color: var(--bg-color); margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-        
-        #app-container { width: 95%; max-width: 800px; height: 90vh; background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: row; overflow: hidden; }
-        
-        /* 왼쪽: 캐릭터 미리보기 구역 */
-        .preview-section { flex: 1; background: #e8dfd3; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; border-right: 2px solid #ddd; }
-        #capture-area { width: 350px; height: 450px; position: relative; background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
-        .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
-        .result-text-overlay { position: absolute; bottom: 20px; width: 100%; text-align: center; font-weight: bold; color: #333; z-index: 10; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>나는 중세의 누구? 🏰</title>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&family=Gmarket+Sans:wght@300;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root {
+  --parchment: #f5e6c8;
+  --parchment-dark: #e8d5a3;
+  --ink: #3d2b1f;
+  --ink-light: #7a5c3f;
+  --gold: #d4a017;
+  --gold-light: #f0c040;
+  --shadow: rgba(61,43,31,0.18);
+  --radius: 18px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Nanum Gothic', sans-serif;
+  background: #2c1a0e;
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 16px; overflow-x: hidden;
+}
+header { text-align: center; margin-bottom: 20px; }
+header h1 {
+  font-family: 'Gmarket Sans', sans-serif;
+  font-size: clamp(1.5rem, 5vw, 2.4rem);
+  font-weight: 700; color: var(--gold-light);
+  text-shadow: 0 2px 12px rgba(212,160,23,.6);
+}
+header p { color: #e8d5a3; font-size: .9rem; margin-top: 6px; opacity: .85; }
 
-        /* 오른쪽: 선택 및 입력 구역 */
-        .edit-section { flex: 1.2; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
-        .category-title { font-size: 1.1rem; font-weight: bold; color: var(--main-color); margin-bottom: 8px; border-bottom: 2px solid var(--main-color); padding-bottom: 3px; }
-        .item-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 15px; }
-        .item-btn { border: 2px solid #eee; background: white; border-radius: 8px; padding: 5px; cursor: pointer; transition: 0.2s; }
-        .item-btn:active { transform: scale(0.95); border-color: var(--main-color); }
-        
-        input, textarea { width: 100%; border: 1px solid #ccc; border-radius: 8px; padding: 10px; box-sizing: border-box; font-size: 1rem; }
-        textarea { height: 80px; resize: none; }
-        
-        .save-btn { background: var(--main-color); color: white; border: none; padding: 15px; border-radius: 10px; font-size: 1.2rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        .save-btn:hover { background: #5d4037; }
+.steps { display: flex; gap: 8px; margin-bottom: 18px; }
+.step-dot { width: 32px; height: 6px; border-radius: 3px; background: rgba(245,230,200,.2); transition: all .3s; }
+.step-dot.active { background: var(--gold); }
+.step-dot.done { background: var(--gold-light); }
 
-        /* 태블릿 세로 모드 대응 */
-        @media (max-width: 600px) {
-            #app-container { flex-direction: column; height: 98vh; }
-            .preview-section { height: 40%; }
-            #capture-area { width: 250px; height: 320px; }
-        }
-    </style>
+.card {
+  background: var(--parchment); border-radius: var(--radius);
+  width: 100%; max-width: 680px; padding: 24px 20px;
+  box-shadow: 0 8px 40px var(--shadow);
+  border-top: 4px solid var(--gold);
+}
+.section-title {
+  font-family: 'Gmarket Sans', sans-serif; font-size: 1.05rem;
+  font-weight: 700; color: var(--ink); margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ── 계층 카드 ── */
+.class-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.class-card {
+  border: 3px solid #ddd; border-radius: 14px; padding: 14px 8px;
+  text-align: center; cursor: pointer; background: white;
+  box-shadow: 0 2px 8px var(--shadow); transition: all .2s;
+  user-select: none;
+}
+.class-card:active { transform: scale(.97); }
+.class-card.selected { border-color: var(--gold); background: #fffbf0; box-shadow: 0 0 0 3px rgba(212,160,23,.3); }
+.class-card h3 { font-family: 'Gmarket Sans',sans-serif; font-size: .95rem; font-weight: 700; color: var(--ink); margin-top: 8px; }
+.class-card p { font-size: .72rem; color: var(--ink-light); margin-top: 4px; line-height: 1.4; }
+.badge { display: inline-block; margin-top: 7px; padding: 2px 10px; border-radius: 20px; font-size: .7rem; font-weight: 800; }
+.serf .badge { background: #e8f5e9; color: #2d6a4f; }
+.knight .badge { background: #e3f0fa; color: #2c5f8a; }
+.lord .badge { background: #fff8e1; color: #b7791f; }
+.check-icon { font-size: 1.2rem; min-height: 20px; color: var(--gold); font-weight: 900; }
+
+/* ── 꾸미기 ── */
+.preview-area { display: flex; justify-content: center; margin-bottom: 14px; }
+#character-preview { width: 150px; height: 187px; filter: drop-shadow(0 4px 12px var(--shadow)); }
+.customizer { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media(max-width:500px){ .customizer { grid-template-columns: 1fr; } }
+.option-group label { font-size: .75rem; font-weight: 700; color: var(--ink-light); display: block; margin-bottom: 6px; text-transform: uppercase; }
+.swatch-row, .icon-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch {
+  width: 28px; height: 28px; border-radius: 7px;
+  border: 3px solid transparent; cursor: pointer;
+  box-shadow: 0 2px 5px var(--shadow); transition: all .15s;
+}
+.swatch.selected { border-color: #333; transform: scale(1.1); }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 9px;
+  border: 2px solid #ddd; background: white; cursor: pointer;
+  font-size: 1.25rem; display: flex; align-items: center; justify-content: center;
+  transition: all .15s; box-shadow: 0 2px 5px var(--shadow);
+}
+.icon-btn.selected { border-color: var(--gold); background: #fffbf0; }
+
+/* ── 텍스트 입력 ── */
+.input-group { margin-bottom: 14px; }
+.input-group label { font-size: .85rem; font-weight: 700; color: var(--ink); display: block; margin-bottom: 6px; }
+.input-group input, .input-group textarea {
+  width: 100%; border: 2px solid var(--parchment-dark); border-radius: 10px;
+  padding: 10px 13px; font-family: 'Nanum Gothic',sans-serif; font-size: .93rem;
+  color: var(--ink); background: white; transition: border-color .2s; resize: none;
+}
+.input-group input:focus, .input-group textarea:focus {
+  outline: none; border-color: var(--gold);
+}
+.input-group textarea { height: 100px; line-height: 1.6; }
+.char-count { text-align: right; font-size: .7rem; color: var(--ink-light); margin-top: 3px; }
+.story-prompts { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.prompt-chip {
+  padding: 5px 11px; border-radius: 20px; border: 1.5px solid var(--parchment-dark);
+  background: white; font-size: .73rem; color: var(--ink-light); cursor: pointer; transition: all .15s;
+}
+.prompt-chip:hover { border-color: var(--gold); color: var(--ink); }
+
+/* ── 결과 카드 ── */
+#result-card {
+  background: var(--parchment); border-radius: 14px; padding: 20px 18px;
+  border: 3px solid var(--gold); max-width: 380px; margin: 0 auto;
+}
+.rc-header { text-align: center; margin-bottom: 12px; }
+.rc-label {
+  display: inline-block; color: white; font-family: 'Gmarket Sans',sans-serif;
+  font-weight: 700; font-size: .78rem; padding: 3px 13px; border-radius: 20px; margin-bottom: 7px;
+}
+.rc-header h2 { font-family: 'Gmarket Sans',sans-serif; font-size: 1.3rem; color: var(--ink); }
+.rc-character { display: flex; justify-content: center; margin: 8px 0; }
+.rc-character svg { width: 120px; height: 150px; }
+.rc-divider { border: none; border-top: 1.5px dashed var(--parchment-dark); margin: 10px 0; }
+.rc-story {
+  font-size: .85rem; color: var(--ink); line-height: 1.7;
+  background: white; border-radius: 9px; padding: 11px 13px;
+  border-left: 4px solid var(--gold);
+}
+.rc-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-top: 10px; }
+.rc-stat { text-align: center; background: white; border-radius: 9px; padding: 7px 4px; }
+.rc-stat .stat-icon { font-size: 1.2rem; }
+.rc-stat .stat-label { font-size: .65rem; color: var(--ink-light); margin-top: 2px; }
+.rc-stat .stat-val { font-size: .78rem; font-weight: 800; color: var(--ink); }
+.rc-footer { text-align: center; margin-top: 12px; font-size: .68rem; color: var(--ink-light); opacity: .7; }
+
+/* ── 버튼 ── */
+.btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.btn {
+  padding: 11px 22px; border-radius: 11px;
+  font-family: 'Gmarket Sans',sans-serif; font-weight: 700; font-size: .9rem;
+  border: none; cursor: pointer; transition: all .2s;
+}
+.btn-primary { background: linear-gradient(135deg,var(--gold),#b8860b); color: white; box-shadow: 0 4px 12px rgba(212,160,23,.4); }
+.btn-primary:hover { transform: translateY(-2px); }
+.btn-secondary { background: white; color: var(--ink); border: 2px solid var(--parchment-dark); }
+.btn-secondary:hover { border-color: var(--gold); }
+.btn-save {
+  width: 100%; padding: 13px; margin-top: 12px; border-radius: 11px;
+  border: none; background: linear-gradient(135deg,#2d6a4f,#1b4332);
+  color: white; font-family: 'Gmarket Sans',sans-serif; font-weight: 700;
+  font-size: .95rem; cursor: pointer; transition: all .2s;
+}
+.btn-save:hover { transform: translateY(-2px); }
+.btn-reset {
+  width: 100%; padding: 10px; margin-top: 7px; border-radius: 11px;
+  border: 2px solid var(--parchment-dark); background: white;
+  font-family: 'Gmarket Sans',sans-serif; font-weight: 700;
+  font-size: .88rem; color: var(--ink-light); cursor: pointer; transition: all .2s;
+}
+.btn-reset:hover { border-color: #c0392b; color: #c0392b; }
+.hidden { display: none !important; }
+
+#toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink); color: var(--parchment);
+  padding: 11px 22px; border-radius: 28px; font-size: .88rem;
+  opacity: 0; transition: all .3s; z-index: 9999; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
 </head>
 <body>
 
-<div id="app-container">
-    <div class="preview-section" id="capture-area">
-        <img id="layer-bg" class="layer" src="assets/bg_default.png">
-        <img id="layer-body" class="layer" src="assets/body_basic.png">
-        <img id="layer-hair" class="layer" src="">
-        <img id="layer-clothes" class="layer" src="">
-        <img id="layer-tool" class="layer" src="">
-        
-        <div class="result-text-overlay">
-            <div id="display-name">이름을 입력하세요</div>
-            <div id="display-story" style="font-size: 0.8rem; margin-top: 5px; padding: 0 10px;"></div>
-        </div>
-    </div>
+<header>
+  <h1>🏰 나는 중세의 누구?</h1>
+  <p>중세 봉건 사회 속 나만의 캐릭터를 만들어보세요!</p>
+</header>
 
-    <div class="edit-section">
-        <h2>🛠 캐릭터 설정</h2>
-        
-        <div class="category-title">1. 계층 선택 (배경)</div>
-        <div class="item-grid">
-            <button class="item-btn" onclick="setLayer('bg', 'bg_serf.png')">농노</button>
-            <button class="item-btn" onclick="setLayer('bg', 'bg_knight.png')">기사</button>
-            <button class="item-btn" onclick="setLayer('bg', 'bg_lord.png')">영주</button>
-        </div>
-
-        <div class="category-title">2. 의상 설정</div>
-        <div class="item-grid">
-            <button class="item-btn" onclick="setLayer('clothes', 'top_serf.png')">농노복</button>
-            <button class="item-btn" onclick="setLayer('clothes', 'top_armor.png')">갑옷</button>
-            <button class="item-btn" onclick="setLayer('clothes', 'top_lord.png')">귀족복</button>
-        </div>
-
-        <div class="category-title">3. 이름 및 나의 하루</div>
-        <input type="text" id="input-name" placeholder="캐릭터 이름을 적어주세요" oninput="updateText()">
-        <textarea id="input-story" placeholder="오늘 나는 무엇을 했나요? (예: 장원에서 노동을 했다, 훈련을 했다 등)" oninput="updateText()"></textarea>
-
-        <button class="save-btn" onclick="saveCard()">카드 저장하기 (이미지)</button>
-    </div>
+<div class="steps">
+  <div class="step-dot active" id="dot-0"></div>
+  <div class="step-dot" id="dot-1"></div>
+  <div class="step-dot" id="dot-2"></div>
+  <div class="step-dot" id="dot-3"></div>
 </div>
 
+<!-- STEP 1 -->
+<div class="card" id="step-1">
+  <div class="section-title"><span>⚔️</span> 나의 계층을 선택하세요</div>
+  <div class="class-grid">
+
+    <div class="class-card serf" id="card-serf" onclick="selectClass('serf')">
+      <div class="check-icon" id="check-serf"></div>
+      <svg width="80" height="90" viewBox="0 0 80 90" style="pointer-events:none">
+        <circle cx="40" cy="22" r="16" fill="#f5c5a0"/>
+        <ellipse cx="40" cy="26" rx="10" ry="7" fill="#8B6914"/>
+        <rect x="22" y="36" width="36" height="32" rx="8" fill="#7a5c3f"/>
+        <rect x="24" y="62" width="13" height="20" rx="5" fill="#5a4030"/>
+        <rect x="43" y="62" width="13" height="20" rx="5" fill="#5a4030"/>
+        <rect x="8" y="38" width="14" height="10" rx="5" fill="#7a5c3f"/>
+        <rect x="58" y="38" width="14" height="10" rx="5" fill="#7a5c3f"/>
+        <line x1="65" y1="36" x2="72" y2="80" stroke="#6b3f1e" stroke-width="3"/>
+        <rect x="60" y="34" width="14" height="5" rx="2" fill="#4a3000" transform="rotate(-30 65 36)"/>
+        <circle cx="34" cy="21" r="2.5" fill="#3d2b1f"/>
+        <circle cx="46" cy="21" r="2.5" fill="#3d2b1f"/>
+        <path d="M36 28 Q40 31 44 28" stroke="#3d2b1f" stroke-width="1.5" fill="none"/>
+      </svg>
+      <h3>농노</h3>
+      <p>땅에 묶여 일하는<br>농업 노동자</p>
+      <span class="badge">하층민</span>
+    </div>
+
+    <div class="class-card knight" id="card-knight" onclick="selectClass('knight')">
+      <div class="check-icon" id="check-knight"></div>
+      <svg width="80" height="90" viewBox="0 0 80 90" style="pointer-events:none">
+        <circle cx="40" cy="22" r="16" fill="#d0d8e4"/>
+        <rect x="24" y="10" width="32" height="22" rx="8" fill="#8899aa"/>
+        <rect x="28" y="18" width="24" height="8" rx="2" fill="#b0bec5" opacity=".6"/>
+        <rect x="30" y="20" width="20" height="4" fill="#37474f"/>
+        <rect x="20" y="36" width="40" height="32" rx="8" fill="#78909c"/>
+        <rect x="24" y="40" width="32" height="4" rx="2" fill="#90a4ae"/>
+        <rect x="22" y="62" width="14" height="20" rx="5" fill="#607d8b"/>
+        <rect x="44" y="62" width="14" height="20" rx="5" fill="#607d8b"/>
+        <rect x="6" y="36" width="14" height="10" rx="5" fill="#78909c"/>
+        <rect x="60" y="36" width="14" height="10" rx="5" fill="#78909c"/>
+        <rect x="68" y="26" width="4" height="40" rx="2" fill="#bdbdbd"/>
+        <rect x="63" y="34" width="14" height="4" rx="2" fill="#9e9e9e"/>
+        <ellipse cx="12" cy="54" rx="5" ry="7" fill="#c0392b" opacity=".7"/>
+      </svg>
+      <h3>기사</h3>
+      <p>영주를 섬기는<br>무장 전사</p>
+      <span class="badge">중간층</span>
+    </div>
+
+    <div class="class-card lord" id="card-lord" onclick="selectClass('lord')">
+      <div class="check-icon" id="check-lord"></div>
+      <svg width="80" height="90" viewBox="0 0 80 90" style="pointer-events:none">
+        <circle cx="40" cy="22" r="16" fill="#f5c5a0"/>
+        <rect x="24" y="8" width="32" height="14" rx="4" fill="#d4a017"/>
+        <polygon points="24,8 30,0 36,8" fill="#d4a017"/>
+        <polygon points="37,8 40,1 43,8" fill="#d4a017"/>
+        <polygon points="44,8 50,0 56,8" fill="#d4a017"/>
+        <circle cx="30" cy="5" r="2.5" fill="#e74c3c"/>
+        <circle cx="40" cy="3" r="2.5" fill="#3498db"/>
+        <circle cx="50" cy="5" r="2.5" fill="#2ecc71"/>
+        <rect x="18" y="36" width="44" height="36" rx="10" fill="#6b2fa0"/>
+        <rect x="28" y="40" width="24" height="3" rx="1.5" fill="#d4a017"/>
+        <rect x="18" y="36" width="44" height="6" rx="4" fill="#eeeeee"/>
+        <rect x="24" y="66" width="13" height="16" rx="5" fill="#4a1f7a"/>
+        <rect x="43" y="66" width="13" height="16" rx="5" fill="#4a1f7a"/>
+        <rect x="4" y="38" width="16" height="10" rx="5" fill="#6b2fa0"/>
+        <rect x="60" y="38" width="16" height="10" rx="5" fill="#6b2fa0"/>
+        <rect x="65" y="28" width="4" height="42" rx="2" fill="#9c6400"/>
+        <circle cx="67" cy="26" r="6" fill="#d4a017"/>
+        <circle cx="67" cy="26" r="3" fill="#f0c040"/>
+        <circle cx="34" cy="21" r="2.5" fill="#3d2b1f"/>
+        <circle cx="46" cy="21" r="2.5" fill="#3d2b1f"/>
+        <path d="M36 28 Q40 32 44 28" stroke="#3d2b1f" stroke-width="1.5" fill="none"/>
+      </svg>
+      <h3>영주</h3>
+      <p>토지와 농노를<br>지배하는 귀족</p>
+      <span class="badge">지배층</span>
+    </div>
+
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="goStep2()">다음 → 꾸미기</button>
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div class="card hidden" id="step-2">
+  <div class="section-title"><span>🎨</span> 캐릭터를 꾸며보세요</div>
+  <div class="preview-area">
+    <svg id="character-preview" viewBox="0 0 80 100"></svg>
+  </div>
+  <div class="customizer">
+    <div class="option-group">
+      <label>🎨 피부색</label>
+      <div class="swatch-row">
+        <div class="swatch selected" data-type="skin" data-val="#f5c5a0" style="background:#f5c5a0" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="skin" data-val="#e8a87c" style="background:#e8a87c" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="skin" data-val="#c68642" style="background:#c68642" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="skin" data-val="#8d5524" style="background:#8d5524" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="skin" data-val="#fde8d0" style="background:#fde8d0" onclick="pickSwatch(this)"></div>
+      </div>
+    </div>
+    <div class="option-group">
+      <label>💇 헤어스타일</label>
+      <div class="icon-row">
+        <button class="icon-btn selected" data-type="hair" data-val="short" onclick="pickIcon(this)">🧑</button>
+        <button class="icon-btn" data-type="hair" data-val="long" onclick="pickIcon(this)">👱</button>
+        <button class="icon-btn" data-type="hair" data-val="bald" onclick="pickIcon(this)">👨‍🦲</button>
+        <button class="icon-btn" data-type="hair" data-val="curly" onclick="pickIcon(this)">🧔</button>
+      </div>
+    </div>
+    <div class="option-group">
+      <label>🎩 모자</label>
+      <div class="icon-row">
+        <button class="icon-btn selected" data-type="hat" data-val="none" onclick="pickIcon(this)">✖</button>
+        <button class="icon-btn" data-type="hat" data-val="straw" onclick="pickIcon(this)">👒</button>
+        <button class="icon-btn" data-type="hat" data-val="helmet" onclick="pickIcon(this)">⛑</button>
+        <button class="icon-btn" data-type="hat" data-val="crown" onclick="pickIcon(this)">👑</button>
+      </div>
+    </div>
+    <div class="option-group">
+      <label>👕 상의 색</label>
+      <div class="swatch-row">
+        <div class="swatch selected" data-type="top" data-val="#7a5c3f" style="background:#7a5c3f" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="top" data-val="#78909c" style="background:#78909c" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="top" data-val="#6b2fa0" style="background:#6b2fa0" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="top" data-val="#c0392b" style="background:#c0392b" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="top" data-val="#2d6a4f" style="background:#2d6a4f" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="top" data-val="#1a4a7a" style="background:#1a4a7a" onclick="pickSwatch(this)"></div>
+      </div>
+    </div>
+    <div class="option-group">
+      <label>👖 하의 색</label>
+      <div class="swatch-row">
+        <div class="swatch selected" data-type="bot" data-val="#5a4030" style="background:#5a4030" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="bot" data-val="#607d8b" style="background:#607d8b" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="bot" data-val="#4a1f7a" style="background:#4a1f7a" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="bot" data-val="#922b21" style="background:#922b21" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="bot" data-val="#1b5e34" style="background:#1b5e34" onclick="pickSwatch(this)"></div>
+        <div class="swatch" data-type="bot" data-val="#0d3461" style="background:#0d3461" onclick="pickSwatch(this)"></div>
+      </div>
+    </div>
+    <div class="option-group">
+      <label>🛠 도구</label>
+      <div class="icon-row">
+        <button class="icon-btn selected" data-type="tool" data-val="none" onclick="pickIcon(this)">✖</button>
+        <button class="icon-btn" data-type="tool" data-val="hoe" onclick="pickIcon(this)">⛏</button>
+        <button class="icon-btn" data-type="tool" data-val="sword" onclick="pickIcon(this)">⚔️</button>
+        <button class="icon-btn" data-type="tool" data-val="scroll" onclick="pickIcon(this)">📜</button>
+        <button class="icon-btn" data-type="tool" data-val="scepter" onclick="pickIcon(this)">🪄</button>
+      </div>
+    </div>
+    <div class="option-group" style="grid-column:1/-1">
+      <label>🌄 배경</label>
+      <div class="icon-row">
+        <button class="icon-btn selected" data-type="bg" data-val="#e8f5e9" onclick="pickIcon(this)">🌾</button>
+        <button class="icon-btn" data-type="bg" data-val="#e3f0fa" onclick="pickIcon(this)">🏰</button>
+        <button class="icon-btn" data-type="bg" data-val="#fce4ec" onclick="pickIcon(this)">🏡</button>
+        <button class="icon-btn" data-type="bg" data-val="#fff8e1" onclick="pickIcon(this)">👑</button>
+        <button class="icon-btn" data-type="bg" data-val="#f3e5f5" onclick="pickIcon(this)">🌲</button>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="showStep(1)">← 뒤로</button>
+    <button class="btn btn-primary" onclick="showStep(3)">다음 → 이름 입력</button>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="card hidden" id="step-3">
+  <div class="section-title"><span>📝</span> 나만의 이야기를 써보세요</div>
+  <div class="input-group">
+    <label>📛 캐릭터 이름</label>
+    <input type="text" id="char-name" maxlength="12" placeholder="예) 용감한 윤기사, 씩씩한 박농노..." oninput="document.getElementById('name-count').textContent=this.value.length+'/12'">
+    <div class="char-count" id="name-count">0/12</div>
+  </div>
+  <div class="input-group">
+    <label>📅 오늘 하루 이야기</label>
+    <div class="story-prompts" id="prompts-area"></div>
+    <textarea id="story-text" maxlength="200" placeholder="오늘 나의 하루를 기록해보세요..." oninput="document.getElementById('story-count').textContent=this.value.length+'/200'"></textarea>
+    <div class="char-count" id="story-count">0/200</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="showStep(2)">← 뒤로</button>
+    <button class="btn btn-primary" onclick="goStep4()">결과 카드 만들기 🎉</button>
+  </div>
+</div>
+
+<!-- STEP 4 -->
+<div class="card hidden" id="step-4">
+  <div class="section-title"><span>🏅</span> 나의 중세 캐릭터 카드</div>
+  <div id="result-card">
+    <div class="rc-header">
+      <div class="rc-label" id="rc-label">🌾 농노</div>
+      <h2 id="rc-name">이름</h2>
+    </div>
+    <div class="rc-character">
+      <svg id="rc-svg" viewBox="0 0 80 100" width="120" height="150"></svg>
+    </div>
+    <hr class="rc-divider">
+    <div class="rc-story" id="rc-story"></div>
+    <div class="rc-stats" id="rc-stats"></div>
+    <div class="rc-footer">🏰 중세 봉건 사회 — 역사 수업 카드 메이커</div>
+  </div>
+  <button class="btn-save" onclick="saveCard()">📥 카드 이미지로 저장하기</button>
+  <button class="btn-reset" onclick="resetAll()">🔄 처음부터 다시 만들기</button>
+</div>
+
+<div id="toast"></div>
+
 <script>
-    // 레이어 이미지 변경 함수
-    function setLayer(part, fileName) {
-        const imgElement = document.getElementById(`layer-${part}`);
-        imgElement.src = `assets/${fileName}`;
-    }
+// ══ 전역 상태 ══
+var selectedClass = '';   // 'serf' | 'knight' | 'lord'
+var skin = '#f5c5a0';
+var hair = 'short';
+var hat  = 'none';
+var top  = '#7a5c3f';
+var bot  = '#5a4030';
+var tool = 'none';
+var bg   = '#e8f5e9';
 
-    // 입력 텍스트 실시간 반영
-    function updateText() {
-        document.getElementById('display-name').innerText = document.getElementById('input-name').value || "이름을 입력하세요";
-        document.getElementById('display-story').innerText = document.getElementById('input-story').value;
-    }
+var classInfo = {
+  serf:   { label:'🌾 농노',  color:'#2d6a4f',
+    stats:[{icon:'🌾',label:'농업',val:'매일'},{icon:'💪',label:'노동력',val:'★★★★★'},{icon:'🏠',label:'영지',val:'없음'}],
+    prompts:['새벽에 일어나 밭을 갈았다.','영주님께 세금을 냈다.','오늘도 배가 고프다.','이웃 농노와 씨앗을 나눴다.'] },
+  knight: { label:'⚔️ 기사', color:'#2c5f8a',
+    stats:[{icon:'⚔️',label:'전투력',val:'★★★★'},{icon:'🐴',label:'말',val:'1마리'},{icon:'🛡',label:'영주',val:'섬김'}],
+    prompts:['오늘은 마상 훈련을 했다.','영주님의 명으로 순찰을 돌았다.','갑옷을 닦고 기도를 드렸다.','새 기사도 맹세를 했다.'] },
+  lord:   { label:'👑 영주',  color:'#b7791f',
+    stats:[{icon:'🏰',label:'성채',val:'보유'},{icon:'👨‍🌾',label:'농노',val:'다수'},{icon:'💰',label:'세금',val:'징수'}],
+    prompts:['오늘 세금을 거두었다.','왕에게 충성 서약을 했다.','새 기사를 임명했다.','성을 수리하라고 명령했다.'] }
+};
 
-    // 결과물 저장 함수
-    function saveCard() {
-        const target = document.getElementById('capture-area');
-        html2canvas(target, {
-            useCORS: true, // 외부 이미지 허용
-            backgroundColor: null
-        }).then(canvas => {
-            const link = document.createElement('a');
-            link.download = `중세_나의하루_${document.getElementById('input-name').value}.png`;
-            link.href = canvas.toDataURL();
-            link.click();
-        });
+// ══ 계층 선택 ══
+function selectClass(cls) {
+  selectedClass = cls;
+  ['serf','knight','lord'].forEach(function(c) {
+    var card  = document.getElementById('card-' + c);
+    var check = document.getElementById('check-' + c);
+    if (c === cls) {
+      card.classList.add('selected');
+      check.textContent = '✓';
+    } else {
+      card.classList.remove('selected');
+      check.textContent = '';
     }
+  });
+}
+
+// ══ 스텝 이동 ══
+function showStep(n) {
+  [1,2,3,4].forEach(function(i){
+    document.getElementById('step-' + i).classList.toggle('hidden', i !== n);
+  });
+  for (var i = 0; i < 4; i++) {
+    var d = document.getElementById('dot-' + i);
+    if (i + 1 < n)      d.className = 'step-dot done';
+    else if (i + 1 === n) d.className = 'step-dot active';
+    else                  d.className = 'step-dot';
+  }
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function goStep2() {
+  if (!selectedClass) { toast('계층을 먼저 선택해주세요! 👆'); return; }
+  showStep(2);
+  renderPreview();
+}
+
+function goStep4() {
+  var name  = document.getElementById('char-name').value.trim();
+  var story = document.getElementById('story-text').value.trim();
+  if (!name)  { toast('이름을 입력해주세요!'); return; }
+  if (!story) { toast('하루 이야기를 써주세요!'); return; }
+  buildResult(name, story);
+  showStep(4);
+}
+
+// ══ 꾸미기 ══
+function pickSwatch(el) {
+  var type = el.dataset.type;
+  document.querySelectorAll('[data-type="' + type + '"]').forEach(function(e){ e.classList.remove('selected'); });
+  el.classList.add('selected');
+  if (type === 'skin') skin = el.dataset.val;
+  if (type === 'top')  top  = el.dataset.val;
+  if (type === 'bot')  bot  = el.dataset.val;
+  renderPreview();
+}
+
+function pickIcon(el) {
+  var type = el.dataset.type;
+  document.querySelectorAll('[data-type="' + type + '"]').forEach(function(e){ e.classList.remove('selected'); });
+  el.classList.add('selected');
+  if (type === 'hair') hair = el.dataset.val;
+  if (type === 'hat')  hat  = el.dataset.val;
+  if (type === 'tool') tool = el.dataset.val;
+  if (type === 'bg')   bg   = el.dataset.val;
+  renderPreview();
+}
+
+// ══ SVG 캐릭터 ══
+function buildSVG() {
+  var hairColors = { short:'#5c3d1e', long:'#2c1810', curly:'#1a1a1a' };
+  var s = '';
+  s += '<rect width="80" height="100" rx="10" fill="' + bg + '"/>';
+  s += '<rect x="22" y="44" width="36" height="30" rx="8" fill="' + top + '"/>';
+  s += '<rect x="24" y="68" width="13" height="22" rx="5" fill="' + bot + '"/>';
+  s += '<rect x="43" y="68" width="13" height="22" rx="5" fill="' + bot + '"/>';
+  s += '<rect x="8"  y="46" width="14" height="10" rx="5" fill="' + top + '"/>';
+  s += '<rect x="58" y="46" width="14" height="10" rx="5" fill="' + top + '"/>';
+  s += '<circle cx="40" cy="30" r="16" fill="' + skin + '"/>';
+  if (hair === 'short')
+    s += '<ellipse cx="40" cy="19" rx="13" ry="7" fill="' + hairColors.short + '"/>';
+  else if (hair === 'long') {
+    s += '<ellipse cx="40" cy="19" rx="13" ry="7" fill="' + hairColors.long + '"/>';
+    s += '<rect x="26" y="19" width="6" height="14" rx="3" fill="' + hairColors.long + '"/>';
+    s += '<rect x="48" y="19" width="6" height="14" rx="3" fill="' + hairColors.long + '"/>';
+  } else if (hair === 'curly') {
+    s += '<circle cx="30" cy="19" r="7" fill="' + hairColors.curly + '"/>';
+    s += '<circle cx="40" cy="16" r="7" fill="' + hairColors.curly + '"/>';
+    s += '<circle cx="50" cy="19" r="7" fill="' + hairColors.curly + '"/>';
+  }
+  if (hat === 'straw') {
+    s += '<ellipse cx="40" cy="18" rx="20" ry="4" fill="#d4a017"/>';
+    s += '<ellipse cx="40" cy="15" rx="10" ry="6" fill="#e8b820"/>';
+  } else if (hat === 'helmet') {
+    s += '<rect x="26" y="12" width="28" height="18" rx="8" fill="#8899aa"/>';
+    s += '<rect x="30" y="21" width="20" height="4" fill="#37474f"/>';
+  } else if (hat === 'crown') {
+    s += '<rect x="28" y="13" width="24" height="9" rx="3" fill="#d4a017"/>';
+    s += '<polygon points="28,13 32,6 36,13" fill="#d4a017"/>';
+    s += '<polygon points="37,13 40,6 43,13" fill="#d4a017"/>';
+    s += '<polygon points="44,13 48,6 52,13" fill="#d4a017"/>';
+    s += '<circle cx="32" cy="8" r="2" fill="#e74c3c"/>';
+    s += '<circle cx="40" cy="7" r="2" fill="#3498db"/>';
+    s += '<circle cx="48" cy="8" r="2" fill="#2ecc71"/>';
+  }
+  s += '<circle cx="34" cy="29" r="2.5" fill="#3d2b1f"/>';
+  s += '<circle cx="46" cy="29" r="2.5" fill="#3d2b1f"/>';
+  s += '<path d="M36 35 Q40 39 44 35" stroke="#3d2b1f" stroke-width="1.5" fill="none"/>';
+  if (tool === 'hoe') {
+    s += '<line x1="65" y1="44" x2="70" y2="88" stroke="#6b3f1e" stroke-width="3"/>';
+    s += '<rect x="59" y="41" width="14" height="5" rx="2" fill="#4a3000" transform="rotate(-20 65 44)"/>';
+  } else if (tool === 'sword') {
+    s += '<rect x="66" y="33" width="4" height="44" rx="2" fill="#bdbdbd"/>';
+    s += '<rect x="60" y="42" width="16" height="4" rx="2" fill="#9e9e9e"/>';
+    s += '<polygon points="68,33 70,27 72,33" fill="#e0e0e0"/>';
+  } else if (tool === 'scroll') {
+    s += '<rect x="62" y="40" width="12" height="20" rx="3" fill="#f5e6c8"/>';
+    s += '<rect x="60" y="38" width="16" height="4" rx="2" fill="#8d6400"/>';
+    s += '<rect x="60" y="56" width="16" height="4" rx="2" fill="#8d6400"/>';
+    s += '<line x1="64" y1="46" x2="72" y2="46" stroke="#8d6400" stroke-width="1"/>';
+    s += '<line x1="64" y1="50" x2="72" y2="50" stroke="#8d6400" stroke-width="1"/>';
+  } else if (tool === 'scepter') {
+    s += '<rect x="66" y="36" width="4" height="44" rx="2" fill="#9c6400"/>';
+    s += '<circle cx="68" cy="33" r="6" fill="#d4a017"/>';
+    s += '<circle cx="68" cy="33" r="3" fill="#f0c040"/>';
+  }
+  return s;
+}
+
+function renderPreview() {
+  document.getElementById('character-preview').innerHTML = buildSVG();
+}
+
+// ══ 프롬프트 ══
+function initPrompts() {
+  var info = classInfo[selectedClass];
+  var html = info.prompts.map(function(p) {
+    return '<span class="prompt-chip" onclick="addPrompt(\'' + p.replace(/'/g,"\\'") + '\')">' + p + '</span>';
+  }).join('');
+  document.getElementById('prompts-area').innerHTML = html;
+}
+
+function addPrompt(text) {
+  var ta = document.getElementById('story-text');
+  ta.value = ta.value ? ta.value + ' ' + text : text;
+  document.getElementById('story-count').textContent = ta.value.length + '/200';
+}
+
+// ══ 결과 ══
+function buildResult(name, story) {
+  var info = classInfo[selectedClass];
+  document.getElementById('rc-label').textContent = info.label;
+  document.getElementById('rc-label').style.background = info.color;
+  document.getElementById('rc-name').textContent = '"' + name + '"의 하루';
+  document.getElementById('rc-story').textContent = story;
+  document.getElementById('rc-svg').innerHTML = buildSVG();
+  document.getElementById('rc-stats').innerHTML = info.stats.map(function(s) {
+    return '<div class="rc-stat"><div class="stat-icon">' + s.icon + '</div><div class="stat-label">' + s.label + '</div><div class="stat-val">' + s.val + '</div></div>';
+  }).join('');
+}
+
+// ══ 저장 ══
+function saveCard() {
+  toast('📸 이미지 생성 중...');
+  html2canvas(document.getElementById('result-card'), { scale:2.5, backgroundColor:'#f5e6c8', useCORS:true, logging:false })
+    .then(function(canvas) {
+      var a = document.createElement('a');
+      a.download = '중세카드_' + (document.getElementById('char-name').value.trim() || '나의카드') + '.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      toast('✅ 저장 완료!');
+    }).catch(function() { toast('오류가 발생했어요. 다시 시도해주세요.'); });
+}
+
+// ══ 초기화 ══
+function resetAll() {
+  selectedClass = '';
+  skin='#f5c5a0'; hair='short'; hat='none'; top='#7a5c3f'; bot='#5a4030'; tool='none'; bg='#e8f5e9';
+  document.getElementById('char-name').value = '';
+  document.getElementById('story-text').value = '';
+  document.getElementById('name-count').textContent = '0/12';
+  document.getElementById('story-count').textContent = '0/200';
+  ['serf','knight','lord'].forEach(function(c) {
+    document.getElementById('card-' + c).classList.remove('selected');
+    document.getElementById('check-' + c).textContent = '';
+  });
+  showStep(1);
+}
+
+// ══ 토스트 ══
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2400);
+}
+
+// Step 3으로 갈 때 프롬프트 초기화
+document.getElementById('step-3').addEventListener('transitionend', function(){});
+var origShowStep = showStep;
+showStep = function(n) {
+  origShowStep(n);
+  if (n === 3) initPrompts();
+};
 </script>
-
 </body>
 </html>
